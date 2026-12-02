@@ -88,7 +88,40 @@ Test daarna: http://localhost:5000/api/health
 
 ---
 
-## ⚙️ CI (GitHub Actions)
+## ☁️ Online (Azure)
+
+De app draait op: **http://outfit-agent-ilyas.belgiumcentral.cloudapp.azure.com**
+
+```
+Internet
+   │  http (poort 80)
+   ▼
+Azure (regio Belgium Central, resource group outfit-agent-rg)
+   └─ Network security group (firewall): alleen poort 80 en 22 open
+        └─ Virtual machine outfit-agent-vm (Ubuntu 24.04, Standard_B2ts_v2)
+             └─ Docker Compose
+                  ├─ frontend (nginx)  poort 80 → 8080
+                  └─ backend (Flask)   poort 5000, niet bereikbaar van buitenaf
+```
+
+- Op de VM staat een `.env` met `FRONTEND_PORT=80`, zodat de website op de gewone webpoort draait.
+- Poort 5000 (backend) is wel gepubliceerd op de VM, maar de firewall laat hem niet door. De backend is dus alleen via nginx bereikbaar.
+
+### Kosten
+
+| Onderdeel | Kost |
+|---|---|
+| VM Standard_B2ts_v2 | ± $8,76 per maand (0,0120 USD/uur) |
+| Publiek IP, schijf (64 GiB), boot diagnostics | een paar dollar per maand |
+
+- Alles wordt eerst betaald met het gratis startkrediet van de Azure-account.
+- Er is een **budgetalert** in Cost Management, die een mail stuurt bij 50%, 80% en 100% van het budget.
+- Alle onderdelen hebben de tag `project: outfit-agent`, en staan in één resource group. Zo zie je in Cost Management wat dit project kost.
+- Na het vak: de resource group `outfit-agent-rg` verwijderen, dan is alles in één keer weg.
+
+---
+
+## ⚙️ CI/CD (GitHub Actions)
 
 Bij **elke push** en pull request draait [`.github/workflows/ci.yml`](.github/workflows/ci.yml):
 1. **🐳 Build Docker Images:** bouwt de backend- en de frontend-image.
@@ -97,6 +130,12 @@ Bij **elke push** en pull request draait [`.github/workflows/ci.yml`](.github/wo
    - `/api/health` geeft antwoord;
    - `/api/aanbevelingen` geeft outfits terug;
    - foute invoer geeft een fout 400.
+3. **🚀 Deploy naar Azure:** alleen bij een **push naar `main`** en als stap 1 en 2 gelukt zijn:
+   - logt via SSH in op de VM;
+   - doet `git pull` en `docker compose up -d --build`;
+   - test of de publieke URL werkt.
+
+De gegevens van de VM staan als **GitHub Secrets** in de repo (`VM_HOST`, `VM_USER`, `VM_SSH_KEY`), niet in de code.
 
 ---
 
