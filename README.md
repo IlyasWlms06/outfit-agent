@@ -90,21 +90,31 @@ Test daarna: http://localhost:5000/api/health
 
 ## ☁️ Online (Azure)
 
-De app draait op: **http://outfit-agent-ilyas.belgiumcentral.cloudapp.azure.com**
+De app draait op: **https://outfit-agent-ilyas.belgiumcentral.cloudapp.azure.com**
 
 ```
 Internet
-   │  http (poort 80)
+   │  https (poort 443), http (poort 80) wordt doorgestuurd naar https
    ▼
 Azure (regio Belgium Central, resource group outfit-agent-rg)
-   └─ Network security group (firewall): alleen poort 80 en 22 open
+   └─ Network security group (firewall): alleen poort 443, 80 en 22 open
         └─ Virtual machine outfit-agent-vm (Ubuntu 24.04, Standard_B2ts_v2)
              └─ Docker Compose
-                  ├─ frontend (nginx)  poort 80 → 8080
+                  ├─ caddy             poort 443 en 80, regelt https
+                  ├─ frontend (nginx)  poort 8080, niet bereikbaar van buitenaf
                   └─ backend (Flask)   poort 5000, niet bereikbaar van buitenaf
 ```
 
-- Op de VM staat een `.env` met `FRONTEND_PORT=80`, zodat de website op de gewone webpoort draait.
+- **https:** Caddy staat voor de frontend. Hij vraagt zelf een gratis certificaat aan bij Let's Encrypt en vernieuwt het ook zelf.
+- Caddy staat in `docker-compose.https.yml`. Dat bestand gebruikt alleen de VM, op je pc draait alles gewoon op http://localhost:8080.
+- Op de VM staat een `.env` met:
+  ```
+  FRONTEND_PORT=8080
+  BACKEND_PORT=5000
+  SITE_DOMAIN=outfit-agent-ilyas.belgiumcentral.cloudapp.azure.com
+  COMPOSE_FILE=docker-compose.yml:docker-compose.https.yml
+  ```
+  Door `COMPOSE_FILE` neemt `docker compose up` op de VM allebei de bestanden.
 - Poort 5000 (backend) is wel gepubliceerd op de VM, maar de firewall laat hem niet door. De backend is dus alleen via nginx bereikbaar.
 
 ### Kosten
@@ -236,5 +246,6 @@ outfit-agent/
 │   └── requirements.txt
 ├── .github/workflows/ci.yml  # CI-pipeline
 ├── docker-compose.yml        # alles starten met 1 commando
+├── docker-compose.https.yml  # extra voor de VM: https met Caddy
 └── .env.dist                 # voorbeeld van de instellingen
 ```

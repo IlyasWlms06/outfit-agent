@@ -105,7 +105,7 @@ jobs:
       - name: 🔍 Publieke URL testen
         run: |
           for i in $(seq 1 30); do
-            if curl -s --fail "http://$VM_HOST/api/health"; then
+            if curl -s --fail "https://$VM_HOST/api/health"; then
               echo ""
               echo "✅ Publieke URL werkt"
               exit 0

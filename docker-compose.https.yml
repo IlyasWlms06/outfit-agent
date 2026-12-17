@@ -1,0 +1,20 @@
+# Alleen voor de VM: zet Caddy voor de frontend voor https
+# Op je pc heb je dit bestand niet nodig
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: outfit-caddy
+    # Vraagt zelf een certificaat aan en stuurt http door naar https
+    command: caddy reverse-proxy --from ${SITE_DOMAIN} --to frontend:8080
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      # Certificaat bewaren, anders vraagt hij bij elke deploy een nieuw aan
+      - caddy_data:/data
+    depends_on:
+      - frontend
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
