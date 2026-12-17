@@ -9,7 +9,7 @@ GELEGENHEID_ZIN = {
 }
 
 
-def kandidaten_zoeken(tabel, slot, gelegenheid, weer, regen):
+def kandidaten_zoeken(tabel, slot, gelegenheid, weer, regen, extra_warmte=0):
     """
     Zoekt alle stukken van 1 slot die passen.
 
@@ -25,7 +25,13 @@ def kandidaten_zoeken(tabel, slot, gelegenheid, weer, regen):
     if gelegenheid:
         stukken = stukken[stukken["gelegenheden"].str.contains(gelegenheid)]
 
-    stukken = stukken[(stukken["warmte"] >= weer["min_warmte"]) & (stukken["warmte"] <= weer["max_warmte"])]
+    # Warmer of luchtiger gevraagd? Dat geldt alleen voor de top of het kleed
+    min_warmte = weer["min_warmte"]
+    max_warmte = weer["max_warmte"]
+    if slot == "top" or slot == "kleed":
+        min_warmte = min(max(min_warmte + extra_warmte, 1), 5)
+        max_warmte = min(max(max_warmte + extra_warmte, 1), 5)
+    stukken = stukken[(stukken["warmte"] >= min_warmte) & (stukken["warmte"] <= max_warmte)]
 
     # Bij regen geen shorts, rokjes, sandalen of slippers
     if regen and (slot == "schoenen" or slot == "broek"):
@@ -93,24 +99,26 @@ def uitleg_maken(outfit, gelegenheid, temperatuur, weer, regen):
     return uitleg
 
 
-def zoek_outfits(tabel, gelegenheid=None, temperatuur=None, regen=False, aantal=3):
+def zoek_outfits(tabel, gelegenheid=None, temperatuur=None, regen=False, aantal=3, extra_warmte=0, scores=None):
     """
-    Baseline: maakt outfits met simpele regels.
+    Maakt outfits met simpele regels.
+    Zonder scores is dit de baseline, met scores komen de outfits die bij je smaak passen eerst.
 
     De functie:
     1. Kijkt naar het weer en of er een jas nodig is.
     2. Zoekt per slot de stukken die passen.
     3. Maakt alle combinaties: top + broek + schoenen of kleed + schoenen (+ jas).
     4. Houdt alleen de combinaties waarvan de kleuren en gelegenheid passen.
-    5. Schudt ze door elkaar en neemt outfits met telkens een andere top of kleed.
-    6. Zet bij elk outfit een uitleg.
+    5. Schudt ze door elkaar.
+    6. Met scores: zet de hoogste gemiddelde score eerst.
+    7. Neemt outfits met telkens een andere top of kleed en zet er een uitleg bij.
     """
     weer = weer_bepalen(temperatuur)
     jas_nodig = weer["jas_nodig"] or regen
 
-    tops = kandidaten_zoeken(tabel, "top", gelegenheid, weer, regen)
+    tops = kandidaten_zoeken(tabel, "top", gelegenheid, weer, regen, extra_warmte)
     broeken = kandidaten_zoeken(tabel, "broek", gelegenheid, weer, regen)
-    kleedjes = kandidaten_zoeken(tabel, "kleed", gelegenheid, weer, regen)
+    kleedjes = kandidaten_zoeken(tabel, "kleed", gelegenheid, weer, regen, extra_warmte)
     schoenen = kandidaten_zoeken(tabel, "schoenen", gelegenheid, weer, regen)
     jassen = kandidaten_zoeken(tabel, "jas", gelegenheid, weer, regen)
 
@@ -140,6 +148,10 @@ def zoek_outfits(tabel, gelegenheid=None, temperatuur=None, regen=False, aantal=
 
     # Door elkaar schudden zodat je niet altijd hetzelfde krijgt
     random.shuffle(goede_combinaties)
+
+    # Persoonlijk: beste gemiddelde score eerst
+    if scores is not None:
+        goede_combinaties.sort(key=lambda c: sum(scores[stuk["id"]] for stuk in c) / len(c), reverse=True)
 
     # Elk outfit een andere top of kleed
     outfits = []

@@ -8,13 +8,15 @@
     <script src="script.js" defer></script>
 </head>
 <body>
-    <div class="container">
-        <!-- Header -->
-        <header>
+    <!-- Header -->
+    <header>
+        <div class="header-binnen">
             <h1>Outfit Agent</h1>
-            <p class="subtitel">Een outfit uit je eigen kledingkast, op basis van gelegenheid en weer</p>
-        </header>
+            <p class="subtitel">Een outfit uit je eigen kledingkast, op basis van gelegenheid, weer en jouw smaak</p>
+        </div>
+    </header>
 
+    <div class="container">
         <!-- Formulier met de keuzes van de gebruiker -->
         <form id="formulier" class="card">
             <div class="veld">
@@ -47,6 +49,26 @@
             </div>
             <button type="submit">Geef outfits</button>
         </form>
+
+        <div class="naast-elkaar">
+            <!-- Vraag aan de agent -->
+            <form id="agentformulier" class="card">
+                <label for="vraag">Vraag het aan de agent</label>
+                <div class="agentvraag">
+                    <input type="text" id="vraag" maxlength="200" placeholder="bv. iets warmer en geen rood">
+                    <button type="submit">Vraag</button>
+                </div>
+                <p id="antwoord" aria-live="polite"></p>
+            </form>
+
+            <!-- Jouw smaak (likes) -->
+            <div class="card smaakbalk">
+                <h2>Jouw smaak</h2>
+                <p id="smaak"></p>
+                <button type="button" id="vergelijk" class="knop-licht">Vergelijk met baseline</button>
+                <button type="button" id="wis" class="knop-licht">Wis mijn smaak</button>
+            </div>
+        </div>
 
         <!-- Hier komt een melding (laden, fout, niets gevonden) -->
         <p id="melding"></p>

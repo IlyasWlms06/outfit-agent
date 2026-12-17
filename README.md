@@ -2,7 +2,7 @@
 
 De **Outfit Agent** stelt outfits samen uit je eigen kledingkast, op basis van **gelegenheid** en **weer** (temperatuur en regen). Bij elk outfit krijg je een korte uitleg waarom de stukken bij elkaar passen.
 
-De aanbevelingen komen nu nog uit eenvoudige regels (baseline), zonder machine learning en zonder personalisatie.
+De app leert jouw smaak uit 👍 en 👎, en een agent past de outfits aan als je iets vraagt (bv. "iets warmer en geen rood").
 
 ![CI](https://github.com/IlyasWlms06/outfit-agent/actions/workflows/ci.yml/badge.svg)
 
@@ -139,7 +139,8 @@ Bij **elke push** en pull request draait [`.github/workflows/ci.yml`](.github/wo
    - de website laadt;
    - `/api/health` geeft antwoord;
    - `/api/aanbevelingen` geeft outfits terug;
-   - foute invoer geeft een fout 400.
+   - foute invoer geeft een fout 400;
+   - de personalisatie en de agent werken.
 3. **🚀 Deploy naar Azure:** alleen bij een **push naar `main`** en als stap 1 en 2 gelukt zijn:
    - logt via SSH in op de VM;
    - doet `git pull` en `docker compose up -d --build`;
@@ -155,7 +156,9 @@ De gegevens van de VM staan als **GitHub Secrets** in de repo (`VM_HOST`, `VM_US
 |---|---|---|
 | GET | `/api/health` | Draait de app? Hoeveel stukken zijn er ingeladen? |
 | GET | `/api/kledingkast?gender=vrouw` | Alle stukken, of alleen die van `man` of `vrouw` |
-| GET | `/api/aanbevelingen` | **Outfits met uitleg** |
+| GET | `/api/aanbevelingen` | **Outfits met uitleg**. Met `leuk` of `niet_leuk` zijn ze persoonlijk |
+| GET | `/api/vergelijk` | Baseline en persoonlijk naast elkaar (zelfde parameters) |
+| POST | `/api/agent` | Outfits verfijnen met een vraag in gewone taal |
 | GET | `/fotos/<bestand>` | Een foto uit de kledingkast, bv. `/fotos/20008.jpg` |
 
 ### Parameters van `/api/aanbevelingen`
@@ -167,6 +170,8 @@ De gegevens van de VM staan als **GitHub Secrets** in de repo (`VM_HOST`, `VM_US
 | `temperatuur` | getal in °C | onbekend |
 | `regen` | `true` of `false` | `false` |
 | `aantal` | 1 tot 10 | 3 |
+| `leuk` | id's van stukken met een 👍, bv. `123,456` | geen |
+| `niet_leuk` | id's van stukken met een 👎 | geen |
 
 Voorbeeld:
 
@@ -200,6 +205,57 @@ Bij foute invoer krijg je een fout 400, bv. `{"error": "Ongeldige invoer: gender
 
 ---
 
+## 💙 Personalisatie
+
+De app gebruikt **content-based filtering**: ze kijkt naar de kenmerken van de stukken die jij leuk vond, niet naar andere gebruikers.
+
+1. **Vector per stuk**: elk kenmerk (kleur, type, gelegenheid) is 1 plaats in de vector. Heeft het stuk dat kenmerk, dan staat er 1, anders 0.
+2. **Jouw smaak**: het gemiddelde van de stukken met 👍, min het gemiddelde van de stukken met 👎.
+3. **Score per stuk**: de **cosine similarity** tussen jouw smaak en het stuk.
+4. **Outfits sorteren**: de outfit met de hoogste gemiddelde score komt eerst. De regels van de baseline (weer, kleuren, gelegenheid) blijven gelden.
+
+Zonder likes weet de app nog niets (**cold start**) en krijg je de baseline. Je likes staan alleen in je eigen browser (`localStorage`), niet op de server.
+
+### Werkt het?
+`python scripts/meet_personalisatie.py` test dit met 8 nepgebruikers met een geheime smaak (bv. blauw). Ze liken 2 stukken. Daarna tellen we hoeveel outfits een **ander** stuk naar hun smaak hebben:
+
+| Gebruiker | Baseline | Persoonlijk |
+|---|---|---|
+| vrouw, blauw | 38% | 84% |
+| vrouw, roze | 9% | 98% |
+| vrouw, jeans | 13% | 36% |
+| vrouw, kleedjes | 0% | 36% |
+| man, blauw | 44% | 98% |
+| man, grijs | 21% | 67% |
+| man, hemden | 23% | 47% |
+| man, sweaters | 0% | 8% |
+| **Gemiddeld** | **19%** | **59%** |
+
+Sweaters scoren laag omdat de meeste te warm zijn voor de 15 °C in deze test: het weer gaat voor op je smaak.
+
+---
+
+## 🤖 De agent
+
+De agent werkt **zonder taalmodel**. Hij volgt Sense → Plan → Act → Learn:
+
+1. **Sense**: de vraag in stukjes knippen. "iets warmer en geen rood" zijn 2 stukjes.
+2. **Plan**: per stukje de juiste tool kiezen. Vraag en beschrijving van elke tool worden een vector, en de hoogste cosine similarity wint.
+3. **Act**: de tool uitvoeren en nieuwe outfits zoeken.
+4. **Learn**: geen outfits gevonden? Dan laat hij een oude keuze los en probeert opnieuw. Lukt het nog niet, dan verandert hij niets en moet jij kiezen.
+
+| Tool | Voorbeeld |
+|---|---|
+| `pas_warmte_aan` | "iets warmer", "niet te warm", "het is 5 graden" |
+| `zet_regen` | "het regent" |
+| `kies_gelegenheid` | "voor een feest" |
+| `laat_weg` | "geen rood", "zonder hakken" |
+| `geef_voorkeur` | "liever blauw", "meer jeans" |
+
+Hij onthoudt je vorige vragen tot je opnieuw zoekt. Elke stap staat in `log` in het antwoord van `/api/agent`. Hij kent alleen de woorden uit zijn woordenlijst in `agent.py`.
+
+---
+
 ## 📊 Data
 
 De kledingkast komt uit de dataset **[Fashion Product Images](https://www.kaggle.com/datasets/paramaggarwal/fashion-product-images-dataset)** van Kaggle (±44.000 producten met foto).
@@ -230,6 +286,8 @@ outfit-agent/
 │   ├── kledingkast.py    # kledingkast inladen (pandas)
 │   ├── regels.py         # regels voor weer en kleuren
 │   ├── aanbevelen.py     # baseline: outfits maken + uitleg
+│   ├── personaliseren.py # jouw smaak: vectoren + cosine similarity
+│   ├── agent.py          # agent: tools kiezen en uitvoeren
 │   ├── data/
 │   │   ├── kledingkast.csv   # de kledingkast
 │   │   └── fotos/            # foto's van de stukken
@@ -243,6 +301,7 @@ outfit-agent/
 │   └── Dockerfile
 ├── scripts/
 │   ├── maak_kledingkast.py   # maakt de kledingkast uit de dataset
+│   ├── meet_personalisatie.py  # vergelijkt baseline en persoonlijk
 │   └── requirements.txt
 ├── .github/workflows/ci.yml  # CI-pipeline
 ├── docker-compose.yml        # alles starten met 1 commando

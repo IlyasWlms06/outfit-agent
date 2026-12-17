@@ -1,37 +1,46 @@
-/* Algemene stijl */
+/* Algemene stijl (kleuren uit FitBuddy) */
+* {
+    box-sizing: border-box;
+}
 body {
-    font-family: Arial, sans-serif;
+    font-family: "Segoe UI", Arial, sans-serif;
     margin: 0;
-    background: #f4f7fb;
-    color: #333;
+    background: #f6f7fb;
+    color: #0e1b3b;
+    line-height: 1.45;
 }
 .container {
-    max-width: 900px;
+    max-width: 1100px;
     margin: 0 auto;
-    padding: 20px 16px;
+    padding: 20px 16px 40px;
 }
 
 /* Header */
 header {
-    text-align: center;
-    margin-bottom: 20px;
+    background: #0f1b3c;
+    color: white;
+}
+.header-binnen {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 18px 16px;
 }
 h1 {
-    font-size: 2.5rem;
+    font-size: 1.7rem;
     margin: 0;
 }
 .subtitel {
-    color: #666;
-    margin-top: 8px;
+    color: #c3cce3;
+    margin: 2px 0 0;
 }
 
 /* Kaarten */
 .card {
     background: white;
-    border-radius: 8px;
-    padding: 20px;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-    margin-bottom: 20px;
+    border-radius: 10px;
+    padding: 18px;
+    box-shadow: 0 4px 14px rgba(14, 27, 59, 0.08);
+    margin-bottom: 16px;
 }
 
 /* Formulier */
@@ -47,75 +56,265 @@ h1 {
     gap: 6px;
 }
 .veld label {
-    font-weight: bold;
+    font-weight: 600;
     font-size: 0.9rem;
 }
-select, input[type="number"] {
-    padding: 8px;
-    border: 1px solid #ccc;
-    border-radius: 6px;
-    font-size: 1rem;
+select, input[type="number"], input[type="text"] {
+    height: 42px;
+    padding: 0 10px;
+    border: 1px solid #c5cfdf;
+    border-radius: 8px;
+    background: white;
+    color: inherit;
+    font: inherit;
 }
 input[type="number"] {
-    width: 100px;
+    width: 110px;
 }
 input[type="checkbox"] {
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
+    margin: 10px 0;
+    accent-color: #0b72a8;
 }
+
+/* Knoppen */
 button {
-    padding: 10px 20px;
-    background: dodgerblue;
+    min-height: 42px;
+    padding: 0 16px;
+    background: #0b72a8;
     color: white;
     border: none;
-    border-radius: 6px;
-    font-size: 1rem;
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 600;
     cursor: pointer;
 }
 button:hover {
-    background: #1a6fd1;
+    background: #095c88;
+}
+#formulier button {
+    margin-left: auto;
+}
+.knop-licht {
+    background: #eef2f7;
+    color: #0e1b3b;
+}
+.knop-licht:hover {
+    background: #dde5ef;
+}
+.knop-licht.gekozen {
+    background: #0f1b3c;
+    color: white;
+}
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Duidelijke rand als je met het toetsenbord werkt */
+button:focus-visible, select:focus-visible, input:focus-visible {
+    outline: 3px solid #11adf0;
+    outline-offset: 2px;
+}
+
+/* Agent en smaak naast elkaar */
+.naast-elkaar {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 16px;
+}
+#agentformulier label, .smaakbalk h2 {
+    display: block;
+    margin: 0 0 8px;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+.agentvraag {
+    display: flex;
+    gap: 10px;
+}
+.agentvraag input {
+    flex: 1;
+    min-width: 0;
+}
+#antwoord {
+    margin: 12px 0 0;
+    padding: 10px 12px;
+    background: #e7f7ff;
+    border-radius: 8px;
+}
+#antwoord:empty {
+    display: none;
+}
+.smaakbalk p {
+    margin: 0 0 12px;
+}
+.smaakbalk button {
+    margin: 0 6px 6px 0;
 }
 
 /* Melding */
 #melding {
     text-align: center;
-    color: #666;
+    color: #55607a;
+}
+#melding:empty {
+    display: none;
 }
 
-/* Outfits */
-.outfit h2 {
-    margin-top: 0;
+/* Outfit: foto's links, uitleg en duimen rechts */
+.outfit {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+        "titel   titel"
+        "stukken uitleg"
+        "stukken duimen";
+    column-gap: 28px;
+}
+.outfit h3 {
+    grid-area: titel;
+    margin: 0 0 14px;
+    font-size: 1.2rem;
+}
+.badge {
+    margin-left: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #e5f8e9;
+    color: #1b7a41;
+    font-size: 0.8rem;
+    font-weight: 700;
 }
 .stukken {
+    grid-area: stukken;
     display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
+    gap: 12px;
 }
 .stuk {
-    width: 140px;
-    text-align: center;
+    width: 160px;
 }
 .stuk img {
-    width: 120px;
-    height: 160px;
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 4;
     object-fit: contain;
-    background: #f4f7fb;
-    border-radius: 6px;
+    background: white;
+    border: 1px solid #e3e8f1;
+    border-radius: 8px;
 }
 .stuk p {
-    margin: 4px 0;
+    margin: 4px 0 0;
 }
-.slot {
-    font-weight: bold;
+.stuk .slot {
+    margin-top: 8px;
+    font-weight: 700;
 }
 .naam {
     font-size: 0.85rem;
 }
 .kleur {
-    font-size: 0.8rem;
-    color: #666;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.85rem;
+    color: #55607a;
 }
 .uitleg {
-    margin-top: 16px;
-    color: #444;
+    grid-area: uitleg;
+    margin: 0;
+    padding-left: 20px;
+}
+.uitleg li {
+    margin-bottom: 6px;
+}
+.duimen {
+    grid-area: duimen;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+/* Bolletje in de kleur van het stuk */
+.bol {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1px solid #aeb8c9;
+}
+.bol.zwart { background: #1c1c1c; }
+.bol.wit { background: #ffffff; }
+.bol.grijs { background: #9a9a9a; }
+.bol.navy { background: #1f2f55; }
+.bol.beige { background: #d8c7a6; }
+.bol.bruin { background: #7a4e2d; }
+.bol.blauw { background: #3b7dd8; }
+.bol.rood { background: #d0312d; }
+.bol.bordeaux { background: #6d1f2e; }
+.bol.groen { background: #2e9b57; }
+.bol.olijfgroen { background: #6b7340; }
+.bol.roze { background: #f08bb4; }
+.bol.paars { background: #7d4bb3; }
+.bol.geel { background: #f2c94c; }
+.bol.oranje { background: #f08a24; }
+.bol.meerkleurig { background: linear-gradient(90deg, #d0312d, #f2c94c, #2e9b57, #3b7dd8); }
+
+/* Baseline en persoonlijk naast elkaar */
+.vergelijking {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+.vergelijking h2 {
+    font-size: 1.15rem;
+    margin: 8px 0 12px;
+}
+
+/* Smalle kaarten: alles onder elkaar */
+.vergelijking .outfit {
+    display: block;
+}
+.vergelijking .stuk {
+    flex: 1;
+    max-width: 140px;
+}
+.vergelijking .uitleg {
+    margin-top: 14px;
+}
+
+@media (max-width: 1050px) {
+    .outfit {
+        display: block;
+    }
+    .uitleg {
+        margin-top: 14px;
+    }
+}
+@media (max-width: 750px) {
+    .naast-elkaar, .vergelijking {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+    .stukken {
+        gap: 8px;
+    }
+    .stuk {
+        flex: 1;
+        min-width: 0;
+        max-width: 160px;
+    }
+    .veld {
+        flex: 1 1 40%;
+    }
+    select, input[type="number"] {
+        width: 100%;
+    }
+    #formulier button {
+        width: 100%;
+    }
 }

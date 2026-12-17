@@ -74,6 +74,22 @@ jobs:
           echo "Status: $status"
           test "$status" = "400"
 
+      - name: 🔍 Test personalisatie (baseline en persoonlijk)
+        run: |
+          id=$(curl -s --fail "http://localhost:8080/api/kledingkast?gender=vrouw" | jq '[.[] | select(.kleur == "blauw")][0].id')
+          curl -s --fail "http://localhost:8080/api/vergelijk?gender=vrouw&leuk=$id" > vergelijk.json
+          jq -e '(.baseline | length) > 0 and (.persoonlijk | length) > 0 and (.smaak | index("blauw")) != null' vergelijk.json
+          echo "✅ Personalisatie werkt"
+
+      - name: 🔍 Test agent ("geen zwart")
+        run: |
+          curl -s --fail -X POST http://localhost:8080/api/agent \
+            -H "Content-Type: application/json" \
+            -d '{"vraag": "geen zwart", "keuzes": {"gender": "man"}}' > agent.json
+          jq -r '.antwoord' agent.json
+          jq -e '(.outfits | length) > 0 and ([.outfits[].stukken[].kleur] | index("zwart")) == null' agent.json
+          echo "✅ Agent werkt"
+
       - name: 🧹 Stack stoppen
         if: always()
         run: docker compose down
